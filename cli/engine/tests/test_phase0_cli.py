@@ -45,13 +45,45 @@ def test_init_creates_valid_project_state(tmp_path: Path) -> None:
     assert models.master is None
 
 
+
 def test_init_refuses_to_overwrite_without_force(tmp_path: Path) -> None:
-    first = runner.invoke(app, ["init", "--workspace", str(tmp_path)])
-    second = runner.invoke(app, ["init", "--workspace", str(tmp_path)])
+    first = runner.invoke(
+        app,
+        [
+            "init",
+            "--workspace",
+            str(tmp_path),
+            "--project-name",
+            "CRM",
+        ],
+    )
 
     assert first.exit_code == 0
+
+    project_dir = tmp_path / ".project"
+    blueprint_path = project_dir / "project.blueprint.json"
+    memory_path = project_dir / "project.memory.json"
+
+    original_blueprint = blueprint_path.read_bytes()
+    original_memory = memory_path.read_bytes()
+
+    second = runner.invoke(
+        app,
+        [
+            "init",
+            "--workspace",
+            str(tmp_path),
+            "--project-name",
+            "Another Project",
+        ],
+    )
+
     assert second.exit_code == 1
     assert "already exists" in second.stderr
+
+    assert blueprint_path.read_bytes() == original_blueprint
+    assert memory_path.read_bytes() == original_memory
+
 
 
 def test_config_updates_and_prints_models(tmp_path: Path) -> None:
